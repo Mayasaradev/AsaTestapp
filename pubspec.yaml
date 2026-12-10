@@ -1,11 +1,11 @@
 name: asatest
 description: Aplikasi latihan soal offline dengan import JSON via AI dan GitHub.
-publish_to: 'none'
+publish_to: "none"
 version: 1.0.0+4
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
-  flutter: '>=3.19.0'
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
 
 dependencies:
   flutter:
@@ -18,7 +18,7 @@ dependencies:
   path: ^1.9.0
   path_provider: ^2.1.4
   google_fonts: ^6.2.1
-  file_picker: ^8.1.2
+  file_picker: ^10.3.3
   archive: ^3.6.1
   http: ^1.2.2
   shared_preferences: ^2.3.2
