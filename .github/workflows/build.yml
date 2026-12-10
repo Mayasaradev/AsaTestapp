@@ -7,7 +7,7 @@ on:
 
 jobs:
   web:
-    name: Build Web + Deploy to Pages
+    name: Build Web + Deploy Pages
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -18,8 +18,14 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter --version
-      - run: flutter create --platforms=web,android,linux,windows --project-name=exercise_app --org=com.example . || true
+      - name: Scaffold platform files
+        run: |
+          flutter create --platforms=web,android,linux,windows \
+            --project-name=asatest --org=com.asatest . || true
+      - name: Normalize Android package
+        run: bash scripts/ci/normalize_android.sh
+      - name: Bump AGP / Gradle / Kotlin
+        run: bash scripts/ci/bump_gradle.sh
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
@@ -43,7 +49,16 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=web,android,linux,windows --project-name=exercise_app --org=com.example . || true
+      - name: Scaffold platform files
+        run: |
+          flutter create --platforms=web,android,linux,windows \
+            --project-name=asatest --org=com.asatest . || true
+      - name: Normalize Android package
+        run: bash scripts/ci/normalize_android.sh
+      - name: Bump AGP / Gradle / Kotlin
+        run: bash scripts/ci/bump_gradle.sh
+      - name: Ensure INTERNET permission
+        run: bash scripts/ci/ensure_internet.sh
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -63,7 +78,10 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=web,android,linux,windows --project-name=exercise_app --org=com.example . || true
+      - name: Scaffold platform files
+        run: |
+          flutter create --platforms=web,android,linux,windows \
+            --project-name=asatest --org=com.asatest . || true
       - run: flutter pub get
       - run: flutter build linux --release
       - uses: actions/upload-artifact@v4

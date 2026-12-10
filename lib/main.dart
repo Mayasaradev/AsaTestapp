@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_colors.dart';
-import 'core/constants/app_sizes.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
-import 'data/models/attempt.dart';
-import 'data/models/exercise_set.dart';
-import 'data/models/question.dart';
-import 'data/repositories/attempt_repository.dart';
-import 'data/repositories/exercise_repository.dart';
+import 'features/create/screens/create_screen.dart';
+import 'features/history/screens/history_screen.dart';
+import 'features/home/logic/home_controller.dart';
+import 'features/home/screens/home_screen.dart';
+import 'features/profile/screens/profile_screen.dart';
 
 void main() {
-  runApp(const BootstrapApp());
+  runApp(const ProviderScope(child: ExerciseApp()));
 }
 
-class BootstrapApp extends StatelessWidget {
-  const BootstrapApp({super.key});
+class ExerciseApp extends StatelessWidget {
+  const ExerciseApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,325 +23,83 @@ class BootstrapApp extends StatelessWidget {
       title: AppStrings.appName,
       theme: AppTheme.light,
       debugShowCheckedModeBanner: false,
-      home: const BootstrapScreen(),
+      home: const AppShell(),
     );
   }
 }
 
-enum BootstrapState { idle, loading, success, error }
-
-class BootstrapScreen extends StatefulWidget {
-  const BootstrapScreen({super.key});
+/// Kerangka utama aplikasi: satu Scaffold dengan NavigationBar 3 tab.
+/// Tiap tab hanyalah body (tanpa Scaffold sendiri) agar bottom nav tidak
+/// dobel dan FAB bisa diposisikan global.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key});
 
   @override
-  State<BootstrapScreen> createState() => _BootstrapScreenState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _BootstrapScreenState extends State<BootstrapScreen> {
-  final _exerciseRepo = ExerciseRepository();
-  final _attemptRepo = AttemptRepository();
+class _AppShellState extends ConsumerState<AppShell> {
+  int _index = 0;
 
-  BootstrapState _state = BootstrapState.idle;
-  String _message = AppStrings.stateIdle;
-  List<ExerciseSet> _sets = [];
-  List<Attempt> _attempts = [];
+  static const List<String> _titles = [
+    AppStrings.homeTitle,
+    AppStrings.historyTitle,
+    AppStrings.profileTitle,
+  ];
 
-  Future<void> _runTest() async {
-    setState(() {
-      _state = BootstrapState.loading;
-      _message = AppStrings.stateLoading;
-    });
-
-    try {
-      final sample = ExerciseSet(
-        title: 'Latihan Contoh Matematika',
-        description: 'Dibuat dari Bootstrap Test Sesi 1',
-        topic: 'Matematika',
-        authorName: 'Tester',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        questions: [
-          Question(
-            type: QuestionType.multipleChoice,
-            question: '1 + 1 = ?',
-            options: const ['1', '2', '3', '4'],
-            correctAnswer: '2',
-            order: 0,
-          ),
-          Question(
-            type: QuestionType.shortAnswer,
-            question: 'Ibu kota Indonesia?',
-            correctAnswer: 'Jakarta',
-            order: 1,
-          ),
-        ],
-      );
-
-      final id = await _exerciseRepo.save(sample);
-      final saved = await _exerciseRepo.getById(id);
-      final all = await _exerciseRepo.getAll();
-
-      final attempt = Attempt(
-        exerciseSetId: id,
-        exerciseTitle: sample.title,
-        startedAt: DateTime.now(),
-        finishedAt: DateTime.now(),
-        score: 1,
-        totalQuestions: 2,
-      );
-      await _attemptRepo.save(attempt);
-      final history = await _attemptRepo.getHistory();
-
-      setState(() {
-        _sets = all;
-        _attempts = history;
-        _state = BootstrapState.success;
-        _message = 'Berhasil. ID baru: $id, judul: ${saved?.title}, '
-            'soal tersimpan: ${saved?.questions.length}, '
-            'total latihan: ${all.length}, total riwayat: ${history.length}.';
-      });
-    } catch (e) {
-      setState(() {
-        _state = BootstrapState.error;
-        _message = 'Error: $e';
-      });
-    }
-  }
-
-  Future<void> _reload() async {
-    setState(() {
-      _state = BootstrapState.loading;
-      _message = AppStrings.stateLoading;
-    });
-    try {
-      final all = await _exerciseRepo.getAll();
-      final history = await _attemptRepo.getHistory();
-      setState(() {
-        _sets = all;
-        _attempts = history;
-        _state = all.isEmpty ? BootstrapState.idle : BootstrapState.success;
-        _message = all.isEmpty
-            ? AppStrings.stateEmpty
-            : 'Muat ulang selesai. ${all.length} latihan dimuat.';
-      });
-    } catch (e) {
-      setState(() {
-        _state = BootstrapState.error;
-        _message = 'Error: $e';
-      });
-    }
-  }
-
-  Future<void> _clearAll() async {
-    setState(() {
-      _state = BootstrapState.loading;
-      _message = AppStrings.stateLoading;
-    });
-    try {
-      for (final s in _sets) {
-        if (s.id != null) await _exerciseRepo.delete(s.id!);
-      }
-      setState(() {
-        _sets = [];
-        _attempts = [];
-        _state = BootstrapState.idle;
-        _message = 'Database dibersihkan. Tekan Jalankan Test untuk memulai.';
-      });
-    } catch (e) {
-      setState(() {
-        _state = BootstrapState.error;
-        _message = 'Error: $e';
-      });
+  Future<void> _openCreate() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const CreateScreen()),
+    );
+    if (created == true && mounted) {
+      ref.invalidate(homeControllerProvider);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final busy = _state == BootstrapState.loading;
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.bootstrapTitle)),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSizes.base),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildStatusCard(),
-              const SizedBox(height: AppSizes.base),
-              ElevatedButton(
-                onPressed: busy ? null : _runTest,
-                child: busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: AppColors.onPrimary,
-                        ),
-                      )
-                    : const Text(AppStrings.runTest),
-              ),
-              const SizedBox(height: AppSizes.sm),
-              OutlinedButton(
-                onPressed: busy ? null : _reload,
-                child: const Text(AppStrings.reloadData),
-              ),
-              const SizedBox(height: AppSizes.sm),
-              OutlinedButton(
-                onPressed: busy ? null : _clearAll,
-                child: const Text(AppStrings.clearData),
-              ),
-              const SizedBox(height: AppSizes.lg),
-              if (_sets.isEmpty)
-                _buildEmptySection()
-              else
-                _buildExerciseList(),
-              if (_attempts.isNotEmpty) ...[
-                const SizedBox(height: AppSizes.lg),
-                _buildAttemptList(),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusCard() {
-    Color bg;
-    Color fg;
-    IconData icon;
-    switch (_state) {
-      case BootstrapState.idle:
-        bg = AppColors.surfaceTray;
-        fg = AppColors.onSurfaceVariant;
-        icon = Icons.info_outline;
-        break;
-      case BootstrapState.loading:
-        bg = AppColors.tint;
-        fg = AppColors.primary;
-        icon = Icons.hourglass_top;
-        break;
-      case BootstrapState.success:
-        bg = AppColors.successContainer;
-        fg = AppColors.success;
-        icon = Icons.check_circle_outline;
-        break;
-      case BootstrapState.error:
-        bg = AppColors.errorContainer;
-        fg = AppColors.error;
-        icon = Icons.error_outline;
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppSizes.base),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: fg, size: 22),
-          const SizedBox(width: AppSizes.md),
-          Expanded(
-            child: Text(
-              _message,
-              style: TextStyle(color: fg, height: 1.4),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptySection() {
-    return Container(
-      padding: const EdgeInsets.all(AppSizes.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-        border: Border.all(color: AppColors.hairline),
-      ),
-      child: Column(
+      appBar: AppBar(title: Text(_titles[_index])),
+      body: IndexedStack(
+        index: _index,
         children: const [
-          Icon(Icons.library_books_outlined,
-              size: 40, color: AppColors.onSurfaceVariant),
-          SizedBox(height: AppSizes.md),
-          Text(
-            AppStrings.noExercises,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.onSurfaceVariant),
+          HomeScreen(),
+          HistoryScreen(),
+          ProfileScreen(),
+        ],
+      ),
+      floatingActionButton: _index == 0
+          ? FloatingActionButton.extended(
+              onPressed: _openCreate,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              icon: const Icon(Icons.add),
+              label: const Text('Buat Latihan'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        backgroundColor: AppColors.surfaceCard,
+        indicatorColor: AppColors.tint,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            selectedIcon: Icon(Icons.auto_stories, color: AppColors.primary),
+            label: 'Latihan',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_outlined),
+            selectedIcon: Icon(Icons.history, color: AppColors.primary),
+            label: 'Riwayat',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: AppColors.primary),
+            label: 'Profil',
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildExerciseList() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Latihan Tersimpan (${_sets.length})',
-            style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: AppSizes.sm),
-        for (final s in _sets) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSizes.base),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.title,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          )),
-                  const SizedBox(height: AppSizes.xs),
-                  Text(
-                    '${s.questions.length} soal'
-                    '${s.topic != null ? " - ${s.topic}" : ""}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSizes.sm),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildAttemptList() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Riwayat (${_attempts.length})',
-            style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: AppSizes.sm),
-        for (final a in _attempts) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSizes.base),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(a.exerciseTitle,
-                        style: Theme.of(context).textTheme.bodyMedium),
-                  ),
-                  Text('${a.score}/${a.totalQuestions}',
-                      style: const TextStyle(
-                        color: AppColors.success,
-                        fontWeight: FontWeight.w600,
-                      )),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSizes.sm),
-        ],
-      ],
     );
   }
 }

@@ -10,4 +10,5 @@ class AttemptRepository {
   Future<int> save(Attempt attempt) => _db.insertAttempt(attempt);
   Future<List<Attempt>> getHistory({int? exerciseSetId}) =>
       _db.getAttempts(exerciseSetId: exerciseSetId);
+  Future<void> delete(int id) => _db.deleteAttempt(id);
 }

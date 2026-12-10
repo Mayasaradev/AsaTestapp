@@ -184,4 +184,9 @@ class DatabaseService {
     );
     return rows.map(Attempt.fromMap).toList();
   }
+
+  Future<void> deleteAttempt(int id) async {
+    final db = await database;
+    await db.delete('attempts', where: 'id = ?', whereArgs: [id]);
+  }
 }
