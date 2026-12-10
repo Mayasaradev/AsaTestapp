@@ -89,7 +89,7 @@ class _ExerciseScreenState extends ConsumerState<ExerciseScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         final leave = await _confirmExit();
         if (leave && mounted) {

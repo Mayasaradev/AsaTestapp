@@ -1,4 +1,4 @@
-import '../models/question.dart';
+import '../../data/models/question.dart';
 
 /// Aturan penilaian dari PRD:
 /// - Pilihan ganda: exact match.

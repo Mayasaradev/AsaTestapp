@@ -24,6 +24,8 @@ jobs:
             --project-name=asatest --org=com.asatest . || true
       - name: Normalize Android package
         run: bash scripts/ci/normalize_android.sh
+      - name: Cleanup default test template
+        run: bash scripts/ci/cleanup_default_test.sh
       - name: Bump AGP / Gradle / Kotlin
         run: bash scripts/ci/bump_gradle.sh
       - run: flutter pub get
@@ -55,6 +57,8 @@ jobs:
             --project-name=asatest --org=com.asatest . || true
       - name: Normalize Android package
         run: bash scripts/ci/normalize_android.sh
+      - name: Cleanup default test template
+        run: bash scripts/ci/cleanup_default_test.sh
       - name: Bump AGP / Gradle / Kotlin
         run: bash scripts/ci/bump_gradle.sh
       - name: Ensure INTERNET permission
@@ -82,6 +86,8 @@ jobs:
         run: |
           flutter create --platforms=web,android,linux,windows \
             --project-name=asatest --org=com.asatest . || true
+      - name: Cleanup default test template
+        run: bash scripts/ci/cleanup_default_test.sh
       - run: flutter pub get
       - run: flutter build linux --release
       - uses: actions/upload-artifact@v4
