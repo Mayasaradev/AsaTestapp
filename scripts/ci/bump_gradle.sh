@@ -1,25 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-AGP_VERSION="8.7.2"
-KOTLIN_VERSION="2.0.20"
-GRADLE_VERSION="8.9"
+# Script ini hanya melaporkan versi Gradle/AGP/Kotlin yang dipakai.
+# Tidak mengubah apa pun, karena Flutter 3.50.2 sudah punya default
+# yang compatible. Kalau kita paksa turun, `flutter-gradle-plugin`
+# akan menolak dengan error "Gradle X lower than minimum Y".
+#
+# Nama file dipertahankan supaya workflow tidak perlu diubah total,
+# tapi fungsinya berubah dari "bump" ke "report".
+
+echo "=== Versi Android toolchain (dari flutter create) ==="
+
+if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+  echo "--- gradle-wrapper.properties ---"
+  cat android/gradle/wrapper/gradle-wrapper.properties
+fi
 
 if [ -f android/settings.gradle ]; then
-  sed -i -E "s|(id \"com\.android\.application\" version )\"[^\"]*\"|\1\"${AGP_VERSION}\"|" android/settings.gradle
-  sed -i -E "s|(id \"org\.jetbrains\.kotlin\.android\" version )\"[^\"]*\"|\1\"${KOTLIN_VERSION}\"|" android/settings.gradle
+  echo "--- settings.gradle (plugin versions) ---"
+  grep -E 'com\.android\.application|org\.jetbrains\.kotlin' android/settings.gradle || true
 fi
 
 if [ -f android/settings.gradle.kts ]; then
-  sed -i -E "s|(id\(\"com\.android\.application\"\) version )\"[^\"]*\"|\1\"${AGP_VERSION}\"|" android/settings.gradle.kts
-  sed -i -E "s|(id\(\"org\.jetbrains\.kotlin\.android\"\) version )\"[^\"]*\"|\1\"${KOTLIN_VERSION}\"|" android/settings.gradle.kts
+  echo "--- settings.gradle.kts (plugin versions) ---"
+  grep -E 'com\.android\.application|org\.jetbrains\.kotlin' android/settings.gradle.kts || true
 fi
 
-if [ -f android/gradle/wrapper/gradle-wrapper.properties ]; then
-  sed -i -E "s|distributionUrl=.*|distributionUrl=https\\\\://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-all.zip|" android/gradle/wrapper/gradle-wrapper.properties
+if [ -f android/app/build.gradle.kts ]; then
+  echo "--- compileSdk / minSdk / targetSdk ---"
+  grep -E 'compileSdk|minSdk|targetSdk' android/app/build.gradle.kts || true
 fi
 
-echo "--- settings.gradle ---"
-cat android/settings.gradle 2>/dev/null || cat android/settings.gradle.kts 2>/dev/null || true
-echo "--- gradle-wrapper.properties ---"
-cat android/gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
+if [ -f android/app/build.gradle ]; then
+  echo "--- compileSdk / minSdk / targetSdk ---"
+  grep -E 'compileSdk|minSdk|targetSdk' android/app/build.gradle || true
+fi
+
+echo "=== Selesai ==="
