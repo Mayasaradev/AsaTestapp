@@ -31,6 +31,12 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: build/web
+          retention-days: 14
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -59,6 +65,8 @@ jobs:
         run: bash scripts/ci/normalize_android.sh
       - name: Cleanup default test template
         run: bash scripts/ci/cleanup_default_test.sh
+      - name: Patch compileSdk to 36
+        run: bash scripts/ci/patch_compile_sdk.sh
       - name: Report Android toolchain versions
         run: bash scripts/ci/bump_gradle.sh
       - name: Ensure INTERNET permission
@@ -94,3 +102,23 @@ jobs:
         with:
           name: linux-build
           path: build/linux/x64/release/bundle/
+
+  windows:
+    name: Build Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Scaffold platform files
+        run: flutter create --platforms=web,android,linux,windows --project-name=asatest --org=com.asatest . 2>$null; exit 0
+      - name: Cleanup default test template
+        run: bash scripts/ci/cleanup_default_test.sh
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: build/windows/x64/runner/Release/
