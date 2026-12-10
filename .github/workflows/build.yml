@@ -19,24 +19,36 @@ jobs:
         with:
           channel: stable
           cache: true
+
       - name: Scaffold platform files
         run: |
           flutter create --platforms=web,android,linux,windows \
             --project-name=asatest --org=com.asatest . || true
+
       - name: Normalize Android package
         run: bash scripts/ci/normalize_android.sh
+
       - name: Cleanup default test template
         run: bash scripts/ci/cleanup_default_test.sh
-      - name: Patch compileSdk to 36 (app level)
-        run: bash scripts/ci/patch_compile_sdk.sh
-      - name: Patch subprojects compileSdk (plugin level)
-        run: bash scripts/ci/patch_subprojects_compile_sdk.sh
-      - name: Report Android toolchain versions
-        run: bash scripts/ci/bump_gradle.sh
+
       - name: Ensure INTERNET permission
         run: bash scripts/ci/ensure_internet.sh
-      - run: flutter pub get
-      - run: flutter build apk --release
+
+      - name: Flutter pub get (unduh plugin ke cache)
+        run: flutter pub get
+
+      - name: Patch compileSdk di app + semua plugin
+        run: bash scripts/ci/patch_plugin_compile_sdk.sh
+
+      - name: Report Android toolchain versions
+        run: bash scripts/ci/bump_gradle.sh
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build APK
+        run: flutter build apk --release
+
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -45,7 +57,21 @@ jobs:
   # web:
   #   name: Build Web + Deploy Pages
   #   runs-on: ubuntu-latest
-  #   ... (dinonaktifkan sementara, fokus Android)
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: subosito/flutter-action@v2
+  #       with: { channel: stable, cache: true }
+  #     - run: flutter create --platforms=web,android,linux,windows --project-name=asatest --org=com.asatest . || true
+  #     - run: flutter pub get
+  #     - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+  #     - uses: actions/upload-artifact@v4
+  #       with: { name: web-build, path: build/web }
+  #     - uses: peaceiris/actions-gh-pages@v4
+  #       with:
+  #         github_token: ${{ secrets.GITHUB_TOKEN }}
+  #         publish_dir: ./build/web
+  #         publish_branch: gh-pages
+  #         force_orphan: true
 
   # linux:
   #   name: Build Linux
